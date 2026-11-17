@@ -4,7 +4,7 @@
 
 `export WATERMARK_KEY="[any secret of at least 16 bytes]"`
 
-Test:
+To test encoder:
 
 `python watermark.py in.jpg out.png --payload-text "OWNER001" --variant 3`
 
@@ -14,7 +14,13 @@ To see all possible options:
 
 `python watermark.py --help`
 
-## Architecture
+To test decoder:
+
+`python detect.py suspect.png`
+
+`python detect.py suspect.jpg --variant 3 --json`
+
+## Encoder Architecture
 
 1. Convert the image to luma and resample it onto a canonical canvas (longest side = 512 px, padded to a multiple of 16).
 2. Perform one-level Haar DWT, the watermark lives in the low-pass (LL) band, which is the part of the image most robust to compression and resizing.
@@ -24,6 +30,11 @@ To see all possible options:
 6. Inverse DCT / DWT, then add a keyed low-pass noise "sync template" tiled across the canvas; a detector can use it to re-align a cropped/scaled image.
 7. Only the residual (watermarked - original luma) is resized back to the original resolution and added to all RGB channels, so the original colors and resolution are preserved.
 
-## Future Work
+## Decoder Architecture
 
-- A neural network based decoder to quickly test and detect images (would save a lot of time in gathering results)
+Goes through a four-step process:
+
+1. Rebuilds the same canonical canvas the embedder used, so uniform resizing / re-compression of the whole image is undone automatically.
+2. High-passes the canvas, folds it into one 128x128 tile (averaging all repeats, which suppresses image content) and cross-correlates it with the encoder's sync template via FFT.
+3. Takes the Haar LL band, 8x8 block DCTs, and projects each block's coefficients onto that block's keyed pseudo-noise pattern (identical to what the embedder did). Projections are averaged per cell and converted to a z-score with sign = bit, size = confidence.
+4. Uses median to determine whether watermark is present (may need to adjust threshold, current |z| = 2.5 and the results I got from testing so far are pretty satisfactory)
