@@ -32,11 +32,12 @@ def pool(lo, hi):
     return [(u, v) for u in range(8) for v in range(8) if lo <= u + v <= hi]
 
 # frequency bands (overlapping) from which each group draws coefficients
-# mid-frequency bands balance invisibility against robustness (can change later depending on ASR - TODO)
+# mid-frequency bands balance invisibility against robustness
 POOLS = [pool(3, 5), pool(5, 7), pool(6, 8)]
 
 def hkdf(master: bytes, info: bytes, length: int = 32, salt: bytes = b"test") -> bytes:
-    """Performs HKDF-SHA256 (with HMAC) to produce fixed-length pseudorandom key (prk)"""
+    """Performs HKDF-SHA256 (with HMAC) to produce fixed-length pseudorandom key (prk)
+    default salt is a placeholder, TODO might want to randomize it"""
     prk = hmac.new(salt, master, hashlib.sha256).digest()
     out, block, ctr = b"", b"", 1
     while len(out) < length:
@@ -52,20 +53,24 @@ class Keys:
         if len(master) < 16:
             raise ValueError("Master key must be >= 16 bytes")
         self.mk = master
-        self.mats = {} # cache of per-variant key material
+        self.mats: dict[int, "Material"] = {} # cache of per-variant key material
 
     def seed(self, label: str) -> int:
+        # derive a deterministic 64-bit RNG seed for labelling
         return int.from_bytes(hkdf(self.mk, label.encode(), 8), "big")
 
 
 @dataclass
 class Params:
     """Tunable embedding parameters"""
-    alpha: float = 22.0     # base embedding strength (DCT-domain units)
+    alpha: float = 16.0     # base embedding strength (DCT-domain units)
     cmax: float = 90.0      # hard cap on any per-block coefficient change
     mask_lo: float = 0.7    # min perceptual-mask multiplier (flat blocks)
     mask_hi: float = 1.5    # max perceptual-mask multiplier (textured blocks)
-    sync_amp: float = 1.5   # amplitude of the sync template (luma levels)
+    sync_amp: float = 1.0   # amplitude of the sync template (luma levels)
+    mask_gamma: float = 0.5 # higher = stronger contrast between busy and flat blocks
+    mask_ref_floor: float = 200.0       # absolute floor for texture level
+    group_gain: tuple = (0.5, 1.0, 1.0) # strength multiplier per coefficient group
 
 
 class Material:
@@ -182,12 +187,15 @@ def embed(rgb, master_key: bytes, payload_bits, variant: int, params: Params = P
     # perceptual mask: blocks with above-median texture get a stronger mark,
     # smooth blocks get a weaker mark (exponent 0.3 keeps the effect gentle)
     e = ac_energy(C)
-    mask = np.clip((e / (np.median(e) + 1e-6)) ** 0.3, params.mask_lo, params.mask_hi)
+    ref = max(float(np.median(e)), params.mask_ref_floor) + 1e-6
+    mask = np.clip((e / ref) ** params.mask_gamma, params.mask_lo, params.mask_hi)
 
     x = project(C, pn, mat.idx) # how strongly the host already correlates with each pattern
 
     # target change per (block, group), push projection toward +/- alpha*mask
-    delta = np.clip(params.alpha * mask[:, None] * sgn[:, None] - LAMS[None, :] * x, -params.cmax, params.cmax)
+    gg = np.asarray(params.group_gain, np.float32)[None, :]
+    delta = np.clip(params.alpha * gg * mask[:, None] * sgn[:, None] - LAMS[None, :] * x,
+        -params.cmax, params.cmax)
     # apply the change along the pattern direction in each group's coefficients
     for g, i in enumerate(mat.idx):
         C[:, i[0], i[1]] += delta[:, g:g+1] * pn[:, g]

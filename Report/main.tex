@@ -1,22 +1,65 @@
 \documentclass{article}
 \usepackage{graphicx} % Required for inserting images
+\usepackage{indentfirst}
 
-\title{Cryptography Final}
+\title{Cryptographic Image Watermarking System}
 \author{Miles Taylor, Jude Jenkins, Benjamin Olmstead}
-\date{November 2026}
+\date{December 1st, 2026}
 
 \begin{document}
 
 \maketitle
 
 \section{Abstract}
+In this project, we implement an image watermarking system that is resistant to both the traditional attack surfaces of compression and overwriting as well as the more recent method of AI-assisted removal attempts. Our hybrid design utilizes techniques like discrete wavelet transform (DWT), discrete cosine transform (DCT), along with the cryptographic primitives of a HMAC-based extract-and-expand key derivation function (HKDF) and the SHA-256 hash function to achieve an attack success rate (ASR) of ... (compare w/ other implementations).
+
+\section{Introduction}
+Watermarking is the process of embedding a pattern into a file, used to protect the integrity and authenticity of the file. This practice is especially important in multimedia
+\\
+Our research question is: How can existing watermarking schemes be improved upon to better resist compression and AI-assisted removal attacks, while remaining visually imperceptible?
+
 \cite{10.1016/j.cosrev.2024.100662}
 \cite{BEGGARI2025108039}
-\section{Introduction}
+
+\section{Background and Related Work}
+\subsection{Attacks}
+Lossy compression can be considered both as a deliberate attack performed by a malicious actor, where the goal is to lose enough information that the original watermark can no longer be detected, or as an unintentional loss of steganographic data as a result of a practical manipulation by a user with benign intent \cite{LIN201054}. The prevailing technique, as discussed in \cite{}, is to embed watermark information into mid- or low-frequency bits, since compression algorithms usually remove high-frequency data.
+
+Cropping and other geometric transformations such as resizing ... similarly
+
+A re-watermarking or overwriting attack is described as the writing of new, counterfeit information over an existing watermark, with the purpose of making the original watermark unrecoverable \cite{yao2025}.
+
+More recently, AI-assisted removal attempts have become prevalent
+
+\subsection{Traditional Methods}
+\subsubsection{Discrete Wavelet Transform}
+Discrete Wavelet Transform (DWT) is commonly used... Haar
+
+\subsubsection{Discrete Cosine Transform}
+Discrete Cosine Transform (DCT)
+
+\subsubsection{Singular Value Decomposition}
+
+\subsection{Cryptographic Image Watermarking}
+\subsubsection{HKDF-SHA256}
+
 \section{Approach}
+\subsection{Threat Model}
+We use a grey-box threat model, where an adversary has full access to the encoder algorithm used to create the watermark as well as the resulting output image, but is restricted from knowing both the original input image and the input options used, including the secret key, payload text, and chosen pattern variant.
+
+\subsection{Architecture}
+\subsubsection{Encoder}
+
+\subsubsection{Decoder}
+
+
 \section{Discussion}
+\subsection{Results}
+
+
 \section{Conclusion}
-\section{Abstract}
+
+
 \bibliographystyle{plain}
 \bibliography{sources} 
 \appendix
