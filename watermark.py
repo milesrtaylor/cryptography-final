@@ -63,19 +63,24 @@ class Keys:
 @dataclass
 class Params:
     """Tunable embedding parameters"""
-    alpha: float = 16.0     # base embedding strength (DCT-domain units)
-    cmax: float = 90.0      # hard cap on any per-block coefficient change
-    mask_lo: float = 0.7    # min perceptual-mask multiplier (flat blocks)
-    mask_hi: float = 1.5    # max perceptual-mask multiplier (textured blocks)
-    sync_amp: float = 1.0   # amplitude of the sync template (luma levels)
-    mask_gamma: float = 0.5 # higher = stronger contrast between busy and flat blocks
+    alpha: float = 16.0         # base embedding strength (DCT-domain units)
+    cmax: float = 90.0          # hard cap on any per-block coefficient change
+    mask_lo: float = 0.7        # min perceptual-mask multiplier (flat blocks)
+    mask_hi: float = 1.5        # max perceptual-mask multiplier (textured blocks)
+    sync_amp: float = 1.0       # amplitude of the sync template (luma levels)
+    mask_gamma: float = 0.5     # higher = stronger contrast between busy and flat blocks
     mask_ref_floor: float = 200.0       # absolute floor for texture level
     group_gain: tuple = (0.5, 1.0, 1.0) # strength multiplier per coefficient group
+    flat_e0: float = 4.0        # blocks with AC energy below e0 are solid colors/flat blocks
+    flat_e1: float = 24.0       # ramp up to full strength at e1 (varied blocks)
+    flat_floor: float = 0.35    # strength factor floor for flat blocks
+    sync_tex_ref: float = 6.0   # sync template is scaled by local texture (lessens impact for flat areas)
 
 
 class Material:
     """All key-derived material for one pattern variant"""
     def __init__(self, keys: Keys, variant: int):
+        self.variant = variant
         rng = np.random.default_rng(keys.seed(f"variant{variant}"))
         
         # choose per-group NPOS coefficient positions without reusing positions across groups
@@ -126,6 +131,8 @@ def canvas(rgb):
     H, W = y.shape
     r = CANON / max(H, W)
     h, w = max(BS, round(H * r)), max(BS, round(W * r))
+    # cv2 takes dsize as (width, height)
+    # use area interpolation for shrinking, cubic for enlarging
     yc = cv2.resize(y, (w, h), interpolation=cv2.INTER_AREA if r < 1 else cv2.INTER_CUBIC)
     Hc, Wc = -(-h // BS) * BS, -(-w // BS) * BS
     if (Hc, Wc) != (h, w):
@@ -156,6 +163,14 @@ def project(C, pn, idx):
         idx: per-group index tuples
     Returns an (N, G) array of correlation values"""
     return np.stack([(C[:, i[0], i[1]] * pn[:, g]).sum(1) for g, i in enumerate(idx)], axis=1)
+
+
+def flat_gate(e, e0, e1, floor=0.0):
+    """Gate on AC block energy: floor below e0, 1 above e1 (all ones if disabled)"""
+    if e1 <= e0:
+        return np.ones_like(e, dtype=np.float64)
+    t = np.clip((np.asarray(e, np.float64) - e0) / (e1 - e0), 0.0, 1.0)
+    return floor + (1.0 - floor) * t * t * (3 - 2 * t)
 
 
 def ac_energy(C):
@@ -189,6 +204,8 @@ def embed(rgb, master_key: bytes, payload_bits, variant: int, params: Params = P
     e = ac_energy(C)
     ref = max(float(np.median(e)), params.mask_ref_floor) + 1e-6
     mask = np.clip((e / ref) ** params.mask_gamma, params.mask_lo, params.mask_hi)
+    # attenuate flat blocks
+    mask = mask * flat_gate(e, params.flat_e0, params.flat_e1, params.flat_floor)
 
     x = project(C, pn, mat.idx) # how strongly the host already correlates with each pattern
 
@@ -205,8 +222,13 @@ def embed(rgb, master_key: bytes, payload_bits, variant: int, params: Params = P
     yw = pywt.idwt2((ll2, det), "haar")
 
     # add the tiled sync template (cropped to the canvas size)
-    yw = yw + np.tile(mat.template, (Hc // TILE + 1, Wc // TILE + 1))[:Hc, :Wc] * params.sync_amp
-    
+    tmpl = np.tile(mat.template, (Hc // TILE + 1, Wc // TILE + 1))[:Hc, :Wc] * params.sync_amp
+    if params.sync_tex_ref > 0:
+        m1 = cv2.GaussianBlur(yc, (0,0), 3.0)
+        sd = np.sqrt(np.maximum(cv2.GaussianBlur(yc * yc, (0,0), 3.0) - m1 * m1, 0.0))
+        tmpl = tmpl * cv2.GaussianBlur(np.clip(sd / params.sync_tex_ref, 0, 1), (0,0), 3.0)
+    yw = yw + tmpl
+
     # residual on the unpadded canvas region
     # upscaled/downscaled back to the original resolution and added equally to R, G, B
     resid = (yw - yc)[:h, :w].astype(np.float32)
