@@ -11,12 +11,12 @@
 \maketitle
 
 \section{Abstract}
-In this project, we implement an image watermarking system that is resistant to both the traditional attack surfaces of compression and overwriting as well as the more recent method of AI-assisted removal attempts. Our hybrid design utilizes techniques like discrete wavelet transform (DWT), discrete cosine transform (DCT), along with the cryptographic primitives of a HMAC-based extract-and-expand key derivation function (HKDF) and the SHA-256 hash function to achieve an attack success rate (ASR) of ... (compare w/ other implementations).
+In this project, we implement an image watermarking system that is resistant to both the traditional attack surfaces of compression, cropping, and overwriting, as well as the more recent method of AI-assisted removal attempts. Our hybrid design utilizes techniques like discrete wavelet transform (DWT), discrete cosine transform (DCT), along with the cryptographic primitives of a HMAC-based extract-and-expand key derivation function (HKDF) and the SHA-256 hash function to achieve an attack success rate (ASR) of ... (compare w/ other implementations).
 
 \section{Introduction}
 Watermarking is the process of embedding a pattern into a file, used to protect the integrity and authenticity of the file. This practice is especially important in multimedia
 \\
-Our research question is: How can existing watermarking schemes be improved upon to better resist compression and AI-assisted removal attacks, while remaining visually imperceptible?
+Our research question is: How can existing watermarking schemes be improved upon to better resist compression, cropping, overwriting, and AI-assisted removal attacks, while remaining visually imperceptible?
 
 \cite{10.1016/j.cosrev.2024.100662}
 \cite{BEGGARI2025108039}
@@ -25,11 +25,11 @@ Our research question is: How can existing watermarking schemes be improved upon
 \subsection{Attacks}
 Lossy compression can be considered both as a deliberate attack performed by a malicious actor, where the goal is to lose enough information that the original watermark can no longer be detected, or as an unintentional loss of steganographic data as a result of a practical manipulation by a user with benign intent \cite{LIN201054}. The prevailing technique, as discussed in \cite{}, is to embed watermark information into mid- or low-frequency bits, since compression algorithms usually remove high-frequency data.
 
-Cropping and other geometric transformations such as resizing ... similarly
+Cropping and other geometric transformations such as resizing similarly threaten a watermark, but in a different way: they rarely destroy the embedded signal outright, but they desynchronize it. A detector that expects the pattern at particular pixel coordinates and a particular scale will read noise if the image has been shifted, rescaled, or cropped. Robust schemes therefore need some means of re-synchronizing, such as a reference pattern, an exhaustive search over candidate alignments, or redundancy that lets a small portion of the image carry the whole message.
 
 A re-watermarking or overwriting attack is described as the writing of new, counterfeit information over an existing watermark, with the purpose of making the original watermark unrecoverable \cite{yao2025}.
 
-More recently, AI-assisted removal attempts have become prevalent
+More recently, AI-assisted removal attempts have become prevalent. Learned denoisers and generative models can regenerate an image while discarding low-amplitude, high-frequency perturbations, which is where many watermarks reside. Because the visual content is preserved while the perturbation is not, such attacks directly exploit the imperceptibility requirement.
 
 \subsection{Traditional Methods}
 \subsubsection{Discrete Wavelet Transform}
@@ -49,8 +49,51 @@ We use a grey-box threat model, where an adversary has full access to the encode
 
 \subsection{Architecture}
 \subsubsection{Encoder}
+The encoder takes in an RGB image, a master key of at least 16 bytes, a 64-bit payload, and a pattern variant $k \in \{0,\dots,15\}$, and returns an image of the same size. It proceeds as follows:
+
+\paragraph{Canonical canvas.} The image is converted to luminance, $y = 0.299R + 0.587G + 0.114B$, resized so that its longest side is 512 pixels, preserving the image's aspect ratio, and reflect-padded to a multiple of 16 pixels. Working on a fixed canvas makes the pattern independent of the image's native resolution, so uniform resizing can be undone by the detector.
+
+\paragraph{Key derivation.} For variant $k$, a 64-bit seed is derived as $\mathrm{HKDF}(\mathrm{master},\ \texttt{"variant}k\texttt{"},\ 8)$ and used to initialize a pseudorandom generator. From this generator the encoder draws, for that variant: (i) the DCT coefficient positions, (ii) the pseudo-noise patterns, (iii) the assignment of payload bits to cells, and (iv) the synchronization template. Different variants give independent patterns under the same master key.
+
+\paragraph{Transform domain.} A single-level Haar DWT is applied to the canvas luma and the LL band is divided into $8\times8$ blocks, each covering $16\times16$ canvas pixels. An orthonormal 2-D DCT is applied to each block, giving coefficients $C_b[u,v]$.
+
+\paragraph{Cells and redundancy.} Blocks are labelled with one of $64$ cells, $c(b) = 8\,(i \bmod 8) + (j \bmod 8)$ for the block at grid position $(i,j)$. Each cell carries one payload bit, via a keyed permutation of bit indices. The cell pattern therefore repeats every $128$ canvas pixels in both directions: every bit is written once per $8\times8$ block tile, and an image with a $512$-pixel canvas contains about sixteen redundant copies of the whole payload.
+
+\paragraph{Spread-spectrum embedding.} In each block, the coefficients are grouped into $G=3$ groups of $N_{\mathrm{pos}}=6$ positions, drawn without overlap from the frequency pools $3 \le u+v \le 5$, $5 \le u+v \le 7$, and $6 \le u+v \le 8$ respectively. For cell $c$ and group $g$, the keyed pattern is $n_{c,g,k} \in \{\pm 1/\sqrt{6}\}$. With $p_{g,k}$ the positions of group $g$, the host's projection onto the pattern is
+\begin{equation}
+x_{b,g} = \sum_{k} n_{c(b),g,k}\, C_b[p_{g,k}].
+\end{equation}
+Writing $s_b = \pm 1$ for the sign of the bit carried by the block, the change applied to the group is
+\begin{equation}
+\Delta_{b,g} = \mathrm{clip}\!\left(\alpha\, \gamma_g\, m_b\, s_b - \lambda_g\, x_{b,g},\; -c_{\max},\, c_{\max}\right),
+\end{equation}
+and each coefficient is updated as $C_b[p_{g,k}] \mathrel{+}= \Delta_{b,g}\, n_{c(b),g,k}$. The term $\lambda_g x_{b,g}$ cancels a fraction $\lambda_g$ of the host image's own interference with the pattern (host-interference cancellation), with $\lambda = (0, 0.6, 0.6)$. The gain $\gamma_g = (0.5, 1, 1)$ weakens the lowest-frequency group, which is the most visible and the noisiest.
+
+\paragraph{Perceptual mask.} The strength $m_b$ adapts to local texture, measured by the block's AC energy $E_b = \sqrt{\sum_{u,v} C_b[u,v]^2 - C_b[0,0]^2}$:
+\begin{equation}
+m_b = \mathrm{clip}\!\left(\left(\frac{E_b}{\max(\mathrm{median}(E),\, 200)}\right)^{0.5},\, 0.7,\, 1.5\right) \cdot g(E_b),
+\end{equation}
+where $g$ is a smooth ramp from $0.35$ for completely flat blocks ($E_b \le 4$) to $1$ for blocks with $E_b \ge 24$. The absolute floor of 200 in the reference keeps near-flat blocks of mostly flat images (logos, skies) from being treated as ``busy'', and $g$ keeps solid-colour regions nearly clean.
+
+\paragraph{Synchronization template.} After the inverse DCT and DWT, a keyed $128\times128$ template $T$ is added to the canvas. $T$ is Gaussian-smoothed noise with zero mean and unit variance, tiled across the canvas and scaled by an amplitude $a_{\mathrm{sync}}$. The template is further multiplied by a local-texture gain, $\mathrm{clip}(\sigma_{\mathrm{loc}}/6,\,0,\,1)$ (smoothed), so that it stays out of flat-color regions where it would be most visible. Its purpose is to allow the detector to recover the translation of the image.
+
+\paragraph{Output.} Only the residual, which is the watermarked minus original canvas luma, is resized back to the original resolution and added equally to the red, green, and blue channels, so the colors and size of the original image are preserved. The result is rounded and clipped to $[0,255]$.
 
 \subsubsection{Decoder}
+The decoder algorithm, used to detect whether a watermark has been encoded in an image, takes in an image, a key, and optionally a specific pattern variant to search for, and runs a four-stage pipeline to reach its conclusion:
+
+\paragraph{Template-aligned scan.} The image is placed on the canonical canvas, folded into a single $128\times128$ tile (averaging out image content while the periodic template accumulates), whitened by its own smoothed power spectrum, and cross-correlated with each variant's template via Fast Fourier Transform (FFT). The correlation peak gives the translation $(d_y, d_x)$ modulo 128. Since $128 = 8 \times 16$, this fixes both the position within a block ($d \bmod 16$) and the cell offset ($\lfloor d/16 \rfloor \bmod 8$), however far into a block the image starts. The best alignment is polished by $\pm1$ pixel and decoded.
+
+\paragraph{Blind alignment search.} If the synchronization template is weak or has been cropped away, the folded tile is rolled through all $16 \times 16$ sub-block phases and $64$ cell offsets for each variant, and each hypothesis is scored by the median magnitude of the projections over the 64 cells. The strongest few are confirmed with the full decode, and no template is needed.
+
+\paragraph{Crop (scale) search.} A crop that shrinks the longest side changes the canvas scale, so nothing aligns at nominal scale. The template correlation is evaluated on a geometric grid of scales from $100\%$ down to $30\%$ (0.75\% steps), the strongest few (variant, scale) peaks are refined in scale and alignment, and each is confirmed with the full decode.
+
+\paragraph{Verdict.} Each candidate is decided by the score and a specificity test, encompassing:
+
+\begin{itemize}
+    \item \textbf{Decoding.} Given an alignment, the decoder repeats the Haar/DCT analysis performed by the encoder and computes the projections $x_{b,g}$. Because host-image interference grows with texture, each block is weighted by $w_b = 1/(E_b^2 + \varepsilon^2)$, with $\varepsilon = 100$, so that quiet blocks are not drowned out by busy ones. For cell $c$ with blocks $\mathcal{B}_c$, the weighted mean is $\mu_{c,g} = \sum_{b \in \mathcal{B}_c} w_b x_{b,g} \big/ \sum_{b \in \mathcal{B}_c} w_b$, and each group's noise level $\kappa_g$ is estimated from the weighted spread about these means. The combined score $s_c = \sum_g \mu_{c,g}/\kappa_g$ is normalized to a $z$-score $z_c$, and the payload bit carried by cell $c$ is $[s_c > 0]$, with $|z_c|$ as its confidence.
+    \item \textbf{Detection decision.} With the correct key and alignment, every cell carries signal, so all $|z_c|$ are large; otherwise they are noise. The detection statistic is the median $S = \mathrm{median}_c |z_c|$, which is robust to the heavy tails of real images, and a watermark is reported if $S > 2.5$. Patterns derived from different keys share frequency positions, so an image marked with another key leaks a moderate score into every variant of the tested key, whereas a genuine mark has a significantly higher score for only one. The decoder therefore decodes the other fifteen variants at the winning alignment as decoys and additionally requires $S$ to exceed the runner-up variant's score by a factor of $1.75$.
+\end{itemize}
 
 
 \section{Discussion}
