@@ -1,6 +1,7 @@
 \documentclass{article}
 \usepackage{graphicx} % Required for inserting images
 \usepackage{indentfirst}
+\usepackage{url}
 
 \title{Cryptographic Image Watermarking System}
 \author{Miles Taylor, Jude Jenkins, Benjamin Olmstead}
@@ -27,6 +28,8 @@ Lossy compression can be considered both as a deliberate attack performed by a m
 
 Cropping and other geometric transformations such as resizing similarly threaten a watermark, but in a different way: they rarely destroy the embedded signal outright, but they desynchronize it. A detector that expects the pattern at particular pixel coordinates and a particular scale will read noise if the image has been shifted, rescaled, or cropped. Robust schemes therefore need some means of re-synchronizing, such as a reference pattern, an exhaustive search over candidate alignments, or redundancy that lets a small portion of the image carry the whole message.
 
+Translation ...
+
 A re-watermarking or overwriting attack is described as the writing of new, counterfeit information over an existing watermark, with the purpose of making the original watermark unrecoverable \cite{yao2025}.
 
 More recently, AI-assisted removal attempts have become prevalent. Learned denoisers and generative models can regenerate an image while discarding low-amplitude, high-frequency perturbations, which is where many watermarks reside. Because the visual content is preserved while the perturbation is not, such attacks directly exploit the imperceptibility requirement.
@@ -39,6 +42,7 @@ Discrete Wavelet Transform (DWT) is commonly used... Haar
 Discrete Cosine Transform (DCT)
 
 \subsubsection{Singular Value Decomposition}
+% this isn't in our implementation but is in related work and should be explained
 
 \subsection{Cryptographic Image Watermarking}
 \subsubsection{HKDF-SHA256}
@@ -95,18 +99,30 @@ The decoder algorithm, used to detect whether a watermark has been encoded in an
     \item \textbf{Detection decision.} With the correct key and alignment, every cell carries signal, so all $|z_c|$ are large; otherwise they are noise. The detection statistic is the median $S = \mathrm{median}_c |z_c|$, which is robust to the heavy tails of real images, and a watermark is reported if $S > 2.5$. Patterns derived from different keys share frequency positions, so an image marked with another key leaks a moderate score into every variant of the tested key, whereas a genuine mark has a significantly higher score for only one. The decoder therefore decodes the other fifteen variants at the winning alignment as decoys and additionally requires $S$ to exceed the runner-up variant's score by a factor of $1.75$.
 \end{itemize}
 
-
 \section{Discussion}
 \subsection{Results}
 
+\paragraph{Setup.} We prepared a small dataset of ... images of different resolutions, some with large regions of flat colors, some with varied regions. We used the default encoder parameters, with simple keys and payloads, such as "testingtesting123" for the key and "TESTING" for the payload.
+
+\paragraph{Compression.} We tested compressing output files to JPEG at 90\%, 75\%, and 50\% quality. ASR ... (SO FAR) 2/2 2/2 2/2
+\paragraph{Resizing.} Images were resized at 90\%, 75\%, and 50\% of their original resolutions. ASR ... (SO FAR) ...
+\paragraph{Cropping.} Images had approximately 10\%, 25\%, and 50\% of their contents cropped. ASR ...
+\paragraph{Translation.} ASR ...
+\paragraph{Overwriting.} Images were overwritten by another key once and twice. ASR ...
+\paragraph{AI-assisted removal.} ASR ...
+
+\paragraph{Comparison.} We compared our watermarking system to
+
+\subsection{Limitations}
+...
 
 \section{Conclusion}
-
+...
 
 \bibliographystyle{plain}
 \bibliography{sources} 
 \appendix
-\section{First Appendix}
+\section{Appendix}
 \label{app:first}
-words and stuff
+Our source code is available at \url{https://github.com/milesrtaylor/cryptography-final}.
 \end{document}
