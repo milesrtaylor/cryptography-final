@@ -165,15 +165,41 @@ AI removal &  & 50 & -- \\
 \subsection{Comparison.} We compared our watermarking system to % let's do a "theoretical" comparison here with basic DWT or DCT, gathering actual ASRs may be a bit too time-intensive
 
 \subsection{Limitations}
-\paragraph{Imperceptibility} When the input image was an image that was full of varying colors and brightness's, the watermarked image was very difficult to tell that it had been altered. In a side by side comparison the watermark is visible but the watermarked image shouldn't be released along with the watermarked one. Images with large areas of solid colors were clearly visibly altered, and increasing the pixel space of the watermark only helped marginally.
+\paragraph{Imperceptibility} When the input image was an image that was full of varying colors and brightness's, the watermarked image was very difficult to tell that it had been altered. In a side by side comparison the watermark is visible but the watermarked image shouldn't be released along with the watermarked one. Images with large areas of solid colors were clearly visibly altered, and increasing the pixel space of the watermark only helped marginally. \autoref{app:watermarks}
 
 \section{Conclusion}
-...
+
+\paragraph{Goal} The goal of this watermark was to make an invisible watermark that is resistant to various intentional and accidental attacks.
+
 \clearpage
 \bibliographystyle{plain}
 \bibliography{sources} 
 \appendix
+\clearpage
 \section{Appendix}
 \label{app:first}
 Our source code is available at \url{https://github.com/milesrtaylor/cryptography-final}.
+\clearpage
+\section{Appendix}
+\label{app:watermarks}
+\begin{figure}[H]
+	\centering
+	\includegraphics[scale=0.8]{"Images/Best_Case_No_Watermark.jpg"}
+	\caption{Unwatermarked random noise}
+\end{figure}
+\begin{figure}[H]
+	\centering
+	\includegraphics[scale=0.8]{"Images/Best_Case_Watermark.jpg"}
+	\caption{Watermarked random noise}
+\end{figure}
+\begin{figure}
+	\centering
+	\includegraphics[scale=2]{Images/grey.png}
+	\caption{grey unwatermarked image}
+\end{figure}
+\begin{figure}
+	\centering
+	\includegraphics[scale=2]{Images/grey_water.png}
+	\caption{grey watermarked image}
+\end{figure}
 \end{document}
