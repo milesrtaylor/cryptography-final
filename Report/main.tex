@@ -57,11 +57,12 @@ These methods had some issues. Watermarks of these types are fragile and easily 
 Discrete Wavelet Transform (DWT) works by decomposing an image into several discrete sub-bands, each representing different components, by functions called wavelets. Haar wavelet was the first implementation of DWT, and it is still widely used for its simplicity, separation, and efficiency. DWT is characterized by its step function shape, where bits are thresholded to discrete values of -1, 0, and 1. For embedding, the watermark is integrated into the wavelet coefficient of the image to achieve imperceptibility and robustness. With the emergence of cryptographic DWT, data is split into approximation (LL) and detail sub-bands (LH, HL, HH), with the secret key dictating how the resulting wavelet coefficients are manipulated. \cite{BEGGARI2025108039}
 
 \subsubsection{Discrete Cosine Transform}
-Discrete Cosine Transform (DCT) works by converting a finite sequence of data points (e.g. pixels in an image) into a sum of cosine functions oscillating at different frequencies. Images are split into small blocks (typically 8x8 pixels), low frequency components are kept intact, and high frequency details are quantized (truncated or discarded) For watermarking, information is embedded into mid-frequency coefficients. This is because low-frequency coefficients are too visible, while high-frequency coefficients are susceptible to removal by compression. For Cryptographic DCT, the secret key acts as a seed for a PRNG to determine which coefficients receive watermark data \cite{BEGGARI2025108039}.
+Discrete Cosine Transform (DCT) works by converting a finite sequence of data points (e.g. pixels in an image) into a sum of cosine functions oscillating at different frequencies. Images are split into small blocks (typically 8x8 pixels), low frequency components are kept intact, and high frequency details are quantized (truncated or discarded) For watermarking, information is embedded into mid-frequency coefficients. This is because low-frequency coefficients are too visible, while high-frequency coefficients are susceptible to removal by compression. For cryptographic DCT, the secret key acts as a seed for a PRNG to determine which coefficients receive watermark data \cite{BEGGARI2025108039}.
 
 [TODO]
-
-$$B(u, v) = \alpha(u)\alpha(v) \sum_{x=0}^{N-1} \sum_{y=0}^{N-1} W(x, y) \cos\left(\frac{u\pi(2x+1)}{2N}\right) \cos\left(\frac{v\pi(2y+1)}{2N}\right)$$
+\begin{equation}
+    B(u, v) = \alpha(u)\alpha(v) \sum_{x=0}^{N-1} \sum_{y=0}^{N-1} W(x, y) \cos\left(\frac{u\pi(2x+1)}{2N}\right) \cos\left(\frac{v\pi(2y+1)}{2N}\right)
+\end{equation}
 
 where $B(u,v)=$ the resulting DCT coefficient with AC energies $u,v > 0$,
 $W(x,y)=$ input spatial pixel/sub-band value at coordinates $(x,y)$, and $\alpha()$ is a scaling/normalization function $= sqrt(2/N)$, and $N$ = block size.
@@ -71,7 +72,9 @@ Singular Value Decomposition works by converting an image into an array of nonne
 
 \subsection{Cryptographic Image Watermarking}
 \subsubsection{HKDF-SHA256}
-HKDF-SHA256 works by using a master secret and global salt to produce a pseudorandom key. Using this key and metadata from the file (filename, size, modification timestamp), an Output Keying Material of desired length L is generated. This is then split to make primary keys for DNA and AEAD operations. Encryption then works by transforming pixels into binary, encoding that binary to nucleotides (00→A, 01→C, 10→G, 11→T), substituting using predefined DNA rules, logistic map to scramble pixel positions, and finally use AES-GCM. This overall provides high confusion and diffusion, as well as integrity. \cite{11414297}
+HKDF-SHA256 works by using a master secret and global salt to produce a pseudorandom key. Using this key and metadata from the file (filename, size, modification timestamp), an output keying material of desired length $L$ is generated.
+
+In research by Poetro et al. (2025), this approach is used, and each output material is then split to make primary keys for DNA and AEAD operations. Encryption then works by transforming pixels into binary, encoding that binary to nucleotides (00→A, 01→C, 10→G, 11→T), substituting using predefined DNA rules, logistic map to scrample pixel positions, and finally use AES-GCM. This overall provides high confusion and diffusion, as well as integrity \cite{11414297}.
 
 \subsubsection{Hybrid Systems}
 One hybrid method combines DCT and DWT. First, the image is decomposed into sub-bands using DWT. Then the sub-bands are transformed using DCT. The watermark is then integrated into specific DCT coefficients. This method ensures high image quality and robustness. From here, there are various different ways to optimize for different purposes. By inserting the watermark into mid-frequency sub-bands after the transformations, and using a pseudo-random sequence to secure the watermark, the watermark gains a high level of robustness against noise addition, blurring and compression attacks. \cite{BEGGARI2025108039}
@@ -131,44 +134,51 @@ The decoder algorithm, used to detect whether a watermark has been encoded in an
 \section{Discussion}
 \subsection{Testing Process}
 
-\paragraph{Setup.} We prepared a small dataset of ... images of different resolutions, some with large regions of flat colors, some with varied regions. We used the default encoder parameters, with simple keys and payloads, such as "testingtesting123" for the key and "TESTING" for the payload.
+\paragraph{Setup.} We prepared a small dataset of 10 images of different resolutions, some with large regions of flat colors, some with varied regions. We used the default encoder parameters, with simple keys and payloads, such as "testingtesting123" for the key and "TESTING" for the payload.
 
-\paragraph{Compression.} We tested lossy compression of output files to JPEG at 90\%, 75\%, and 50\% quality. Detection rate ... (SO FAR) 3/3 3/3 3/3
-\paragraph{Resizing.} Images were resized at 90\%, 75\%, and 50\% of their original resolutions. Detection rate ... (SO FAR) 3/3 3/3 3/3
-\paragraph{Cropping.} Images had approximately 10\%, 25\%, and 50\% of their contents cropped. Detection rate ... 3/3 3/3 3/3
-\paragraph{Overwriting.} We tested images overwritten by another key once and twice. We used keys "overwritetest123" and "secondoverwritetest", and also tested with an unrelated key to sanity-check the decoder. Detection rate ... 3/3 3/3 3/3 3/3
-\paragraph{AI-assisted removal.} Most modern user-facing LLMs from flagship companies like OpenAI and Anthropic have safety measures in place to prevent watermark removal by non-copyright holders, but there are tools online with the purpose of removing both visual and imperceptible watermarks from images. We used Unmarker.it, Detection rate ... 1/2
+\paragraph{Compression.} We tested lossy JPEG compression of watermarked images exported at 90\%, 75\%, and 50\% quality. 
+\paragraph{Resizing.} Images were resized at 90\%, 75\%, and 50\% of their original resolutions, and saved in lossless PNG format so that compression was not a factor.
+\paragraph{Cropping.} Images had approximately 10\%, 25\%, and 50\% of their rightmost border cropped.
+\paragraph{Overwriting.} We tested images overwritten put back through our algorithm with another secret key once and twice. We used keys "overwritetest123" and "secondoverwritetest", and also tested with an unrelated key, "unrelatedkeytest1234" to sanity-check the decoder.
+\paragraph{AI-assisted removal.} Most modern user-facing LLMs from flagship companies like OpenAI and Anthropic have safety measures in place to prevent watermark removal by non-copyright holders, but there are tools online with the purpose of removing both visual and imperceptible watermarks from images. We used Unmarker.it, a free online tool 
 
 \subsection{Results}
 
-\paragraph{Watermark Removal Attempts} All of the attacks we could think to do were unsuccessful against the watermark. Cropping resizing and compression all didn't work to remove the watermark and it was recovered successfully in all tests.  The watermark was resistant to JPEG compression because JPEG compression removes high frequency values of the DCT of the image, while the watermark system only stores information in the mid frequency coefficients. Because of this, they are very likely to remain unaltered after compression. The repeated tiling of the watermark is what allowed it to be resistant to image cropping.
+\paragraph{Watermark Removal Attempts} All of the attack types considered were for the most part unsuccessful against the watermark. The geometric transformation attacks of cropping and resizing, as well as lossy JPEG compression did not work to remove the watermark and it was recovered successfully in most of our tests, save for a special case with very low-resolution images, discussed in Limitations below.
+
+The watermark was resistant to JPEG compression because the compression algorithm behind it removes high-frequency values of the DCT coefficients of the image, whereas our system instead stores information in the low- and mid-frequency coefficients. Because of this, they are very likely to remain unchanged after compression. The repeated tiling of the watermark and synchronization template allowed robust resistance to image cropping, even at a significant portion of the original image.
+
+...
 
 \begin{table}[H]
 \centering
 \begin{tabular}{llcc}
 \hline
-Attack & Metric & Detection rate & Baseline (?) \\
+Attack & Metric & Detection rate ($\%$)\\
 \hline
-JPEG & Q=90 & 100 & -- \\
-& Q=75 & 100 & -- \\
-& Q=50 & 100 & -- \\
-Resize & 0.9$\times$ & 100 & --\\
-& 0.75$\times$ & 100 & -- \\
-& 0.5$\times$ & 100 & -- \\
-Crop & 90\% & 100 & -- \\
-& 75\% & 100 & -- \\
-Overwriting & 1 addtl. key & 100 & -- \\
-& 2 addtl. keys & 100 & -- \\
-AI removal &  & 50 & -- \\
+JPEG & Q=90 & 90 \\
+& Q=75 & 90 \\
+& Q=50 & 90 \\
+Resize & 0.9$\times$ & 90 \\
+& 0.75$\times$ & 90 \\
+& 0.5$\times$ & 90 \\
+Crop & 90\% & 90 \\
+& 75\% & 90 \\
+Overwriting & 1 addtl. key & 100 \\
+& 2 addtl. keys & 100 \\
+& unused key & 0\\
+AI removal &  & 20 \\
 \hline
 \end{tabular}
-\caption{Attack success rate / detection rate (TODO).}
+\caption{Detection rate for our tests (each underwent 10 trials).}
 \end{table}
 
 \subsection{Comparison.} We compared our watermarking system to % let's do a "theoretical" comparison here with basic DWT or DCT, gathering actual ASRs may be a bit too time-intensive
 
 \subsection{Limitations}
-\paragraph{Imperceptibility} When the input image was an image that was full of varying colors and brightness's, the watermarked image was very difficult to tell that it had been altered. In a side by side comparison the watermark is visible but the watermarked image shouldn't be released along with the watermarked one. Images with large areas of solid colors were clearly visibly altered, and increasing the pixel space of the watermark only helped marginally. \autoref{app:watermarks}
+\paragraph{Imperceptibility} When the input image was an image that was full of varying colors and brightness's, the watermarked image was very difficult to tell that it had been altered. In a side by side comparison the watermark is visible but the watermarked image should not be released along with the watermarked one. Images with large areas of solid colors were clearly visibly altered, and increasing the pixel space of the watermark only helped marginally. \autoref{app:watermarks}
+
+\paragraph{Low-resolution images} We noted that for images smaller than the canonical canvas size, the detector had problems recognizing the synchronization template. This is because the median $|z_c|$ values for images this small already starts out weak upon their original encoding, so with further degradation through geometric transformation or compression, the weak signal becomes too low to surpass the threshold value. This did not seem to apply to the overwriting attack, though theoretically with enough keys added, watermarks would start becoming unrecoverable, and the number of keys would be fewer for a lower-resolution image.
 
 \section{Conclusion}
 
