@@ -104,11 +104,33 @@ The decoder algorithm, used to detect whether a watermark has been encoded in an
 
 \paragraph{Setup.} We prepared a small dataset of ... images of different resolutions, some with large regions of flat colors, some with varied regions. We used the default encoder parameters, with simple keys and payloads, such as "testingtesting123" for the key and "TESTING" for the payload.
 
-\paragraph{Compression.} We tested lossy compression of output files to JPEG at 90\%, 75\%, and 50\% quality. ASR ... (SO FAR) 3/3 3/3 3/3
-\paragraph{Resizing.} Images were resized at 90\%, 75\%, and 50\% of their original resolutions. ASR ... (SO FAR) 3/3 3/3 3/3
-\paragraph{Cropping.} Images had approximately 10\%, 25\%, and 50\% of their contents cropped. ASR ... 3/3 3/3 3/3
-\paragraph{Overwriting.} We tested images overwritten by another key once and twice. We used keys "overwritetest123" and "secondoverwritetest", and also tested with an unrelated key to sanity-check the decoder. ASR ... 3/3 3/3 3/3 3/3
-\paragraph{AI-assisted removal.} Most modern user-facing LLMs from flagship companies like OpenAI and Anthropic have safety measures in place to prevent watermark removal by non-copyright holders, but there are tools online with the purpose of removing both visual and imperceptible watermarks from images. We used Unmarker.it, ASR ... 1/2
+\paragraph{Compression.} We tested lossy compression of output files to JPEG at 90\%, 75\%, and 50\% quality. Detection rate ... (SO FAR) 3/3 3/3 3/3
+\paragraph{Resizing.} Images were resized at 90\%, 75\%, and 50\% of their original resolutions. Detection rate ... (SO FAR) 3/3 3/3 3/3
+\paragraph{Cropping.} Images had approximately 10\%, 25\%, and 50\% of their contents cropped. Detection rate ... 3/3 3/3 3/3
+\paragraph{Overwriting.} We tested images overwritten by another key once and twice. We used keys "overwritetest123" and "secondoverwritetest", and also tested with an unrelated key to sanity-check the decoder. Detection rate ... 3/3 3/3 3/3 3/3
+\paragraph{AI-assisted removal.} Most modern user-facing LLMs from flagship companies like OpenAI and Anthropic have safety measures in place to prevent watermark removal by non-copyright holders, but there are tools online with the purpose of removing both visual and imperceptible watermarks from images. We used Unmarker.it, Detection rate ... 1/2
+
+\begin{table}[h]
+\centering
+\begin{tabular}{llcc}
+\hline
+Attack & Metric & Detection rate & Baseline (?) \\
+\hline
+JPEG & Q=90 & 100 & -- \\
+& Q=75 & 100 & -- \\
+& Q=50 & 100 & -- \\
+Resize & 0.9$\times$ & 100 & --\\
+& 0.75$\times$ & 100 & -- \\
+& 0.5$\times$ & 100 & -- \\
+Crop & 90\% & 100 & -- \\
+& 75\% & 100 & -- \\
+Overwriting & 1 addtl. key & 100 & -- \\
+& 2 addtl. keys & 100 & -- \\
+AI removal &  & 50 & -- \\
+\hline
+\end{tabular}
+\caption{Attack success rate / detection rate (TODO).}
+\end{table}
 
 \subsection{Comparison.} We compared our watermarking system to % let's do a "theoretical" comparison here with basic DWT or DCT, gathering actual ASRs may be a bit too time-intensive
 
