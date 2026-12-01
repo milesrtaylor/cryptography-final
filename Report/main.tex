@@ -71,7 +71,10 @@ Singular Value Decomposition works by converting an image into an array of nonne
 
 \subsection{Cryptographic Image Watermarking}
 \subsubsection{HKDF-SHA256}
-HKDF-SHA256 works by using a master secret and global salt to produce a pseudorandom key. Using this key and metadata from the file (filename, size, modification timestamp), an Output Keying Material of desired length L is generated. This is then split to make primary keys for DNA and AEAD operations. Encryption then works by transforming pixels into binary, encoding that binary to nucleotides (00→A, 01→C, 10→G, 11→T), substituting using predefined DNA rules, logistic map to scrample pixel positions, and finally use AES-GCM. This overall provides high confusion and diffusion, as well as integrity. \cite{11414297}
+HKDF-SHA256 works by using a master secret and global salt to produce a pseudorandom key. Using this key and metadata from the file (filename, size, modification timestamp), an Output Keying Material of desired length L is generated. This is then split to make primary keys for DNA and AEAD operations. Encryption then works by transforming pixels into binary, encoding that binary to nucleotides (00→A, 01→C, 10→G, 11→T), substituting using predefined DNA rules, logistic map to scramble pixel positions, and finally use AES-GCM. This overall provides high confusion and diffusion, as well as integrity. \cite{11414297}
+
+\subsubsection{Hybrid Systems}
+One hybrid method combines DCT and DWT. First, the image is decomposed into sub-bands using DWT. Then the sub-bands are transformed using DCT. The watermark is then integrated into specific DCT coefficients. This method ensures high image quality and robustness. From here, there are various different ways to optimize for different purposes. By inserting the watermark into mid-frequency sub-bands after the transformations, and using a pseudo-random sequence to secure the watermark, the watermark gains a high level of robustness against noise addition, blurring and compression attacks. \cite{BEGGARI2025108039}
 
 \section{Approach}
 \subsection{Threat Model}
