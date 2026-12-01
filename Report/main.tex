@@ -30,8 +30,6 @@ Lossy compression can be considered both as a deliberate attack performed by a m
 
 Cropping and other geometric transformations such as resizing similarly threaten a watermark, but in a different way: they rarely destroy the embedded signal outright, but they desynchronize it. A detector that expects the pattern at particular pixel coordinates and a particular scale will read noise if the image has been shifted, rescaled, or cropped. Robust schemes therefore need some means of re-synchronizing, such as a reference pattern, an exhaustive search over candidate alignments, or redundancy that lets a small portion of the image carry the whole message.
 
-Translation ...
-
 A re-watermarking or overwriting attack is described as the writing of new, counterfeit information over an existing watermark, with the purpose of making the original watermark unrecoverable \cite{yao2025}.
 
 More recently, AI-assisted removal attempts have become prevalent. Learned denoisers and generative models can regenerate an image while discarding low-amplitude, high-frequency perturbations, which is where many watermarks reside. Because the visual content is preserved while the perturbation is not, such attacks directly exploit the imperceptibility requirement.
@@ -44,7 +42,7 @@ Discrete Wavelet Transform (DWT) is commonly used... Haar
 Discrete Cosine Transform (DCT)
 
 \subsubsection{Singular Value Decomposition}
-% this isn't in our implementation but is in related work and should be explained
+
 
 \subsection{Cryptographic Image Watermarking}
 \subsubsection{HKDF-SHA256}
@@ -106,17 +104,16 @@ The decoder algorithm, used to detect whether a watermark has been encoded in an
 
 \paragraph{Setup.} We prepared a small dataset of ... images of different resolutions, some with large regions of flat colors, some with varied regions. We used the default encoder parameters, with simple keys and payloads, such as "testingtesting123" for the key and "TESTING" for the payload.
 
-\paragraph{Compression.} We tested compressing output files to JPEG at 90\%, 75\%, and 50\% quality. ASR ... (SO FAR) 2/2 2/2 2/2
-\paragraph{Resizing.} Images were resized at 90\%, 75\%, and 50\% of their original resolutions. ASR ... (SO FAR) ...
-\paragraph{Cropping.} Images had approximately 10\%, 25\%, and 50\% of their contents cropped. ASR ...
-\paragraph{Translation.} ASR ...
-\paragraph{Overwriting.} Images were overwritten by another key once and twice. ASR ...
-\paragraph{AI-assisted removal.} ASR ...
+\paragraph{Compression.} We tested lossy compression of output files to JPEG at 90\%, 75\%, and 50\% quality. ASR ... (SO FAR) 3/3 3/3 3/3
+\paragraph{Resizing.} Images were resized at 90\%, 75\%, and 50\% of their original resolutions. ASR ... (SO FAR) 3/3 3/3 3/3
+\paragraph{Cropping.} Images had approximately 10\%, 25\%, and 50\% of their contents cropped. ASR ... 3/3 3/3 3/3
+\paragraph{Overwriting.} We tested images overwritten by another key once and twice. We used keys "overwritetest123" and "secondoverwritetest", and also tested with an unrelated key to sanity-check the decoder. ASR ... 3/3 3/3 3/3 3/3
+\paragraph{AI-assisted removal.} Most modern user-facing LLMs from flagship companies like OpenAI and Anthropic have safety measures in place to prevent watermark removal by non-copyright holders, but there are tools online with the purpose of removing both visual and imperceptible watermarks from images. We used Unmarker.it, ASR ... 1/2
 
-\paragraph{Comparison.} We compared our watermarking system to
+\subsection{Comparison.} We compared our watermarking system to % let's do a "theoretical" comparison here with basic DWT or DCT, gathering actual ASRs may be a bit too time-intensive
 
 \subsection{Limitations}
-...
+% Perceptibility, especially in low-resolution images and flat-color images, had to be sacrificed partially in order to maintain resistance to cropping attacks, ...
 
 \section{Conclusion}
 ...
