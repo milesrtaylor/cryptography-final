@@ -1,5 +1,6 @@
 \documentclass{article}
 \usepackage{graphicx} % Required for inserting images
+\usepackage{float}
 \usepackage{indentfirst}
 \usepackage{url}
 
@@ -121,7 +122,7 @@ The decoder algorithm, used to detect whether a watermark has been encoded in an
 \end{itemize}
 
 \section{Discussion}
-\subsection{Results}
+\subsection{Testing Process}
 
 \paragraph{Setup.} We prepared a small dataset of ... images of different resolutions, some with large regions of flat colors, some with varied regions. We used the default encoder parameters, with simple keys and payloads, such as "testingtesting123" for the key and "TESTING" for the payload.
 
@@ -131,7 +132,11 @@ The decoder algorithm, used to detect whether a watermark has been encoded in an
 \paragraph{Overwriting.} We tested images overwritten by another key once and twice. We used keys "overwritetest123" and "secondoverwritetest", and also tested with an unrelated key to sanity-check the decoder. Detection rate ... 3/3 3/3 3/3 3/3
 \paragraph{AI-assisted removal.} Most modern user-facing LLMs from flagship companies like OpenAI and Anthropic have safety measures in place to prevent watermark removal by non-copyright holders, but there are tools online with the purpose of removing both visual and imperceptible watermarks from images. We used Unmarker.it, Detection rate ... 1/2
 
-\begin{table}[h]
+\subsection{Results}
+
+\paragraph{Watermark Removal Attempts} All of the attacks we could think to do were unsuccessful against the watermark. Cropping resizing and compression all didn't work to remove the watermark and it was recovered successfully in all tests.  The watermark was resistant to JPEG compression because JPEG compression removes high frequency values of the DCT of the image, while the watermark system only stores information in the mid frequency coefficients. Because of this, they are very likely to remain unaltered after compression. The repeated tiling of the watermark is what allowed it to be resistant to image cropping.
+
+\begin{table}[H]
 \centering
 \begin{tabular}{llcc}
 \hline
@@ -156,11 +161,11 @@ AI removal &  & 50 & -- \\
 \subsection{Comparison.} We compared our watermarking system to % let's do a "theoretical" comparison here with basic DWT or DCT, gathering actual ASRs may be a bit too time-intensive
 
 \subsection{Limitations}
-% Perceptibility, especially in low-resolution images and flat-color images, had to be sacrificed partially in order to maintain resistance to cropping attacks, ...
+\paragraph{Imperceptibility} When the input image was an image that was full of varying colors and brightness's, the watermarked image was very difficult to tell that it had been altered. In a side by side comparison the watermark is visible but the watermarked image shouldn't be released along with the watermarked one. Images with large areas of solid colors were clearly visibly altered, and increasing the pixel space of the watermark only helped marginally.
 
 \section{Conclusion}
 ...
-
+\clearpage
 \bibliographystyle{plain}
 \bibliography{sources} 
 \appendix
