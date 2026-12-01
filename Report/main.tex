@@ -18,49 +18,53 @@
 In this project, we implement an image watermarking system that is resistant to both the traditional attack surfaces of compression, cropping, and overwriting, as well as the more recent method of AI-assisted removal attempts. Our hybrid design utilizes techniques like discrete wavelet transform (DWT), discrete cosine transform (DCT), along with the cryptographic primitives of a HMAC-based extract-and-expand key derivation function (HKDF) and the SHA-256 hash function to achieve an attack success rate (ASR) of ... (compare w/ other implementations).
 
 \section{Introduction}
-Watermarking is the process of embedding a pattern into a file, used to protect the integrity and authenticity of the file. This practice is especially important in multimedia
-\\
-Our research question is: How can existing watermarking schemes be improved upon to better resist compression, cropping, overwriting, and AI-assisted removal attacks, while remaining visually imperceptible?
+Watermarking is the process of embedding a pattern into a file, used to ensure the integrity and authenticity of the file. This practice is especially important in multimedia applications, where copyright holders, such as artists and photographers, find it important to protect their ownership of an image, audio, video, or text file while deterring unauthorized use.
 
-\cite{10.1016/j.cosrev.2024.100662}
-\cite{BEGGARI2025108039}
+Historic watermarking systems, especially when working with digital images, do not hold up to modern standards. With the popularization of widespread image manipulation tools and generative AI systems, techniques such as lossy compression, geometric transformations, algorithmic manipulations, and AI-assisted removal have increasingly defeated conventional cryptographic watermarking schemes.
+
+Our research question is: How can existing watermarking schemes be improved upon to better resist compression, cropping, overwriting, and AI-assisted removal attacks, while remaining visually imperceptible?
 
 \section{Background and Related Work}
 \subsection{Important Properties and Applications}
-Image watermarks have many different properties. First is its visibility. Visible watermarks are images where the watermark can noticeably be seen with the naked eye. Invisible watermarks are images where the watermark is very hard to see, and typically need a program to decipher the embedded data. \cite{10.1016/j.cosrev.2024.100662}
-The next property is the blindness. Blind watermarks allow the data in a watermark to be extracted with no additional information. Semi-blind watermarks requires a secret key in order to extract the data. Non-blind watermarks need both a secret key and the original image in order to extract the data. \cite{10.1016/j.cosrev.2024.100662}
-Another property is the robustness. Robust watermakrs withstand attempts to be modified or erased. Semi-fragile watermarks are protected against all but targeted, malicious attacks. Fragile watermarks are affected by small modifications, and break easily. \cite{10.1016/j.cosrev.2024.100662}
+\paragraph{Visibility.} Visible watermarks are images where the watermark can be seen noticeably with the naked eye. Invisible watermarks are images where the watermark is very hard or impossible to see, and typically need a program to decipher the embedded data. \cite{10.1016/j.cosrev.2024.100662}
 
-One application of image watermarking is for securing sensitive data. In the medical field, image watermarking is used to embed Name, Date of Birth and Details of the Medical Facility onto confidential patient documents. This allows for better confidentiality and integrity of those important medical documents. \cite{BEGGARI2025108039} 
-Another application is to prove ownership of digital images. Modernly, there is often copyright disputes over digital images. By embedding a watermark onto an image, people are able to tell  who owns the original image, and if it is an unauthorized copy. \cite{10.1016/j.cosrev.2024.100662}
+\paragraph{Blindness.} Blind watermarks allow data in a watermark to be extracted with no additional information, semi-blind watermarks require a secret key in order to extract the data, and non-blind watermarks need both a secret key and the original image in order to extract the data. \cite{10.1016/j.cosrev.2024.100662}
+
+\paragraph{Robustness.} Robust watermarks withstand attempts to be modified or erased, semi-fragile watermarks are protected against all but targeted, malicious attacks, and fragile watermarks are affected by small modifications and break easily. \cite{10.1016/j.cosrev.2024.100662}
+
+One real-world application of image watermarking is to secure sensitive data. In the medical field, image watermarking is used to embed fields such as name, date of birth, and details of the medical facility into confidential patient documents. This allows for better confidentiality and integrity of important medical documents. \cite{BEGGARI2025108039} 
+
+Another application is to prove ownership of digital images. There are often copyright disputes over digital images, but by embedding a watermark onto an image, people can tell who owns the original image and whether it is an unauthorized copy. \cite{10.1016/j.cosrev.2024.100662}
 
 \subsection{Attacks}
-Lossy compression can be considered both as a deliberate attack performed by a malicious actor, where the goal is to lose enough information that the original watermark can no longer be detected, or as an unintentional loss of steganographic data as a result of a practical manipulation by a user with benign intent \cite{LIN201054}. The prevailing technique, as discussed in \cite{}, is to embed watermark information into mid- or low-frequency bits, since compression algorithms usually remove high-frequency data.
+Lossy compression can be considered both as a deliberate attack performed by a malicious actor, where the goal is to lose enough information that the original watermark can no longer be detected, or as an unintentional loss of steganographic data as a result of a practical manipulation by a user with benign intent \cite{LIN201054}. The prevailing technique, as discussed by Zhang et al. (2023) is to embed watermark information into mid- or low-frequency bits, since compression algorithms like JPEG's usually remove high-frequency data \cite{Zhang2023}.
 
-Cropping and other geometric transformations such as resizing similarly threaten a watermark, but in a different way: they rarely destroy the embedded signal outright, but they desynchronize it. A detector that expects the pattern at particular pixel coordinates and a particular scale will read noise if the image has been shifted, rescaled, or cropped. Robust schemes therefore need some means of re-synchronizing, such as a reference pattern, an exhaustive search over candidate alignments, or redundancy that lets a small portion of the image carry the whole message.
+Cropping and other geometric transformations such as resizing similarly threaten a watermark, but in a different way: they rarely destroy the embedded signal outright, but they desynchronize it. A detector that expects the pattern to be at particular pixel coordinates and a particular scale will read noise if the image has been shifted, rescaled, or cropped, and fail to detect the watermark. Robust schemes therefore need some means of re-synchronizing, such as a reference pattern, an exhaustive search over candidate alignments, or redundancy that lets a small portion of the image carry the whole message \cite{846253}.
 
 A re-watermarking or overwriting attack is described as the writing of new, counterfeit information over an existing watermark, with the purpose of making the original watermark unrecoverable \cite{yao2025}.
 
-More recently, AI-assisted removal attempts have become prevalent. Learned denoisers and generative models can regenerate an image while discarding low-amplitude, high-frequency perturbations, which is where many watermarks reside. Because the visual content is preserved while the perturbation is not, such attacks directly exploit the imperceptibility requirement.
+More recently, AI-assisted removal attempts have become prevalent. Learned denoisers and generative models can regenerate an image while discarding low-amplitude, high-frequency perturbations, which is where many watermarks reside. Because the visual content is preserved while the perturbation is not, such attacks directly exploit the imperceptibility requirement\cite{10815799}.
 
 \subsection{Traditional Methods}
 \subsubsection{Spatial Domain}
-Previously, spatial domain techniques were often used. These include methods such as:
+In early image watermarking systems, spatial domain techniques were often used. These include methods such as:
 \begin{itemize}
     \item Changing the lower order bits of pixels with the watermark \cite{745518}
     \item Adding a fixed intensity value representing a visual watermark \cite{745518}
 \end{itemize}
-These methods had some issues. Watermarks of these types are fragile, meaning that they are able to easily be destroyed by common edits. This also means that they are very vulnerable to most attacks. More modern approaches use frequency domain techniques, which are much more robust.
+These methods had some issues. Watermarks of these types are fragile and easily destroyed by common edits. This also means that they are very vulnerable to most attacks. More modern approaches instead use frequency or hybrid domain techniques (as in our system), which are much more robust.
 \subsubsection{Discrete Wavelet Transform}
-Discrete Wavelet Transform (DWT) works by decomposing an image into several discrete sub-bands, each representing different components, by functions called wavelets. Haar wavelet was the first implementation of DWT, and its still widely used for its simplicity, separation, and efficiency. It is characterized by its step function shape, where bits are thresholded to discrete values of -1, 0, and 1. For embedding, it integrates the watermark into the image's wavelet coefficient to achieve imperceptibility and robustness. Cryptographic DWT emerged in the 1990-2000. It works by splitting data into approximation (LL) and detail sub bands (LH, HL, HH). The secret key dictates how resulting wavelet coefficients are manipulated. \cite{BEGGARI2025108039}
+Discrete Wavelet Transform (DWT) works by decomposing an image into several discrete sub-bands, each representing different components, by functions called wavelets. Haar wavelet was the first implementation of DWT, and it is still widely used for its simplicity, separation, and efficiency. DWT is characterized by its step function shape, where bits are thresholded to discrete values of -1, 0, and 1. For embedding, the watermark is integrated into the wavelet coefficient of the image to achieve imperceptibility and robustness. With the emergence of cryptographic DWT, data is split into approximation (LL) and detail sub-bands (LH, HL, HH), with the secret key dictating how the resulting wavelet coefficients are manipulated. \cite{BEGGARI2025108039}
 
 \subsubsection{Discrete Cosine Transform}
-Discrete Cosine Transform (DCT) works by converting a finite sequence of data points (e.g. pixels in an image) into a sum of cosine functions oscillating at different frequencies. Images are split into small blocks (typically 8x8 pixels), low frequency components are kept intact, and high frequency details are quantized (truncated or discarded) For watermarking, information is embedded into mid-frequency coefficients. This is because low-frequency coefficients are too visible, while high-frequency coefficients are susceptible to removal by compression. For Cryptographic DCT, the secret key acts as a seed for a PRNG to determine which coefficients receive watermark data. \cite{BEGGARI2025108039}
+Discrete Cosine Transform (DCT) works by converting a finite sequence of data points (e.g. pixels in an image) into a sum of cosine functions oscillating at different frequencies. Images are split into small blocks (typically 8x8 pixels), low frequency components are kept intact, and high frequency details are quantized (truncated or discarded) For watermarking, information is embedded into mid-frequency coefficients. This is because low-frequency coefficients are too visible, while high-frequency coefficients are susceptible to removal by compression. For Cryptographic DCT, the secret key acts as a seed for a PRNG to determine which coefficients receive watermark data \cite{BEGGARI2025108039}.
 
-$B(u, v) = \alpha(u)\alpha(v) \sum_{x=0}^{N-1} \sum_{y=0}^{N-1} W(x, y) \cos\left(\frac{u\pi(2x+1)}{2N}\right) \cos\left(\frac{v\pi(2y+1)}{2N}\right)$
+[TODO]
 
-where B(u,v) = resulting DCT coefficient with AC energies $u,v > 0$,
-W(x,y) = input spatial pixel/sub-band value at coordinates (x,y), and $\alpha$() is a scaling/normalization function = sqrt(2/N), N = block size
+$$B(u, v) = \alpha(u)\alpha(v) \sum_{x=0}^{N-1} \sum_{y=0}^{N-1} W(x, y) \cos\left(\frac{u\pi(2x+1)}{2N}\right) \cos\left(\frac{v\pi(2y+1)}{2N}\right)$$
+
+where $B(u,v)=$ the resulting DCT coefficient with AC energies $u,v > 0$,
+$W(x,y)=$ input spatial pixel/sub-band value at coordinates $(x,y)$, and $\alpha()$ is a scaling/normalization function $= sqrt(2/N)$, and $N$ = block size.
 
 \subsubsection{Singular Value Decomposition}
 Singular Value Decomposition works by converting an image into an array of nonnegative scalar entries, which act as a matrix. SVD is then computed in order to find two orthogonal matrices U and V, and one diagonal matrix S. Then, the watermark W (also a matrix) is added into S and then SVD is performed on the new matrix. Finally, the watermarked image is obtained by multiplying $U, S_W, V^T$. This overall allows the watermark to be non-invertible. \cite{985560}
