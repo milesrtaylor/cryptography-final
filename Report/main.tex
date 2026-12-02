@@ -15,7 +15,7 @@
 \maketitle
 
 \section{Abstract}
-In this project, we implement an image watermarking system that is resistant to both the traditional attack surfaces of compression, cropping, and overwriting, as well as the more recent method of AI-assisted removal attempts. Our hybrid design utilizes techniques like discrete wavelet transform (DWT), discrete cosine transform (DCT), along with the cryptographic primitives of a HMAC-based extract-and-expand key derivation function (HKDF) and the SHA-256 hash function to achieve an attack success rate (ASR) of ... (compare w/ other implementations).
+In this project, we implement an image watermarking system that is resistant to both the traditional attack surfaces of compression, cropping, and overwriting, as well as the more recent method of AI-assisted removal attempts. Our hybrid design utilizes techniques like discrete wavelet transform (DWT), discrete cosine transform (DCT), along with the cryptographic primitives of a HMAC-based extract-and-expand key derivation function (HKDF) and the SHA-256 hash function to achieve an attack success rate (ASR) of only 10\% for compression, cropping, and resizing attacks that often break other watermarking schemes completely. Our system additionally attains robustness against overwriting attacks with up to two unrelated keys yielding a 0\% ASR, but is ultimately broken by the hybrid attacks of adversarial AI systems.
 
 \section{Introduction}
 Watermarking is the process of embedding a pattern into a file, used to ensure the integrity and authenticity of the file. This practice is especially important in multimedia applications, where copyright holders, such as artists and photographers, find it important to protect their ownership of an image, audio, video, or text file while deterring unauthorized use.
@@ -59,16 +59,16 @@ Discrete Wavelet Transform (DWT) works by decomposing an image into several disc
 \subsubsection{Discrete Cosine Transform}
 Discrete Cosine Transform (DCT) works by converting a finite sequence of data points (e.g. pixels in an image) into a sum of cosine functions oscillating at different frequencies. Images are split into small blocks (typically 8x8 pixels), low frequency components are kept intact, and high frequency details are quantized (truncated or discarded) For watermarking, information is embedded into mid-frequency coefficients. This is because low-frequency coefficients are too visible, while high-frequency coefficients are susceptible to removal by compression. For cryptographic DCT, the secret key acts as a seed for a PRNG to determine which coefficients receive watermark data \cite{BEGGARI2025108039}.
 
-[TODO]
+A two-dimensional DCT is represented by the equation:
 \begin{equation}
-    B(u, v) = \alpha(u)\alpha(v) \sum_{x=0}^{N-1} \sum_{y=0}^{N-1} W(x, y) \cos\left(\frac{u\pi(2x+1)}{2N}\right) \cos\left(\frac{v\pi(2y+1)}{2N}\right)
+    B(u, v) = \alpha(u)\alpha(v) \sum_{x=0}^{N-1} \sum_{y=0}^{N-1} W(x, y) \cos\left(\frac{u\pi(2x+1)}{2N}\right) \cos\left(\frac{v\pi(2y+1)}{2N}\right),
 \end{equation}
 
 where $B(u,v)=$ the resulting DCT coefficient with AC energies $u,v > 0$,
-$W(x,y)=$ input spatial pixel/sub-band value at coordinates $(x,y)$, and $\alpha()$ is a scaling/normalization function $= sqrt(2/N)$, and $N$ = block size.
+$W(x,y)=$ input spatial pixel/sub-band value at coordinates $(x,y)$, $\alpha()$ is a scaling/normalization function $=\sqrt{\frac{2}{N}}$, and $N$ = block size.
 
 \subsubsection{Singular Value Decomposition}
-Singular Value Decomposition works by converting an image into an array of nonnegative scalar entries, which act as a matrix. SVD is then computed in order to find two orthogonal matrices U and V, and one diagonal matrix S. Then, the watermark W (also a matrix) is added into S and then SVD is performed on the new matrix. Finally, the watermarked image is obtained by multiplying $U, S_W, V^T$. This overall allows the watermark to be non-invertible. \cite{985560}
+Singular Value Decomposition works by converting an image into an array of nonnegative scalar entries, which act as a matrix. SVD is then computed in order to find two orthogonal matrices U and V, and one diagonal matrix S. Then, the watermark W (also a matrix) is added into S and then SVD is performed on the new matrix. Finally, the watermarked image is obtained by multiplying $U, S_W, V^T$. This overall allows the watermark to be non-invertible \cite{985560}.
 
 \subsection{Cryptographic Image Watermarking}
 \subsubsection{HKDF-SHA256}
@@ -77,7 +77,7 @@ HKDF-SHA256 works by using a master secret and global salt to produce a pseudora
 In research by Poetro et al. (2025), this approach is used, and each output material is then split to make primary keys for DNA and AEAD operations. Encryption then works by transforming pixels into binary, encoding that binary to nucleotides (00→A, 01→C, 10→G, 11→T), substituting using predefined DNA rules, logistic map to scrample pixel positions, and finally use AES-GCM. This overall provides high confusion and diffusion, as well as integrity \cite{11414297}.
 
 \subsubsection{Hybrid Systems}
-One hybrid method combines DCT and DWT. First, the image is decomposed into sub-bands using DWT. Then the sub-bands are transformed using DCT. The watermark is then integrated into specific DCT coefficients. This method ensures high image quality and robustness. From here, there are various different ways to optimize for different purposes. By inserting the watermark into mid-frequency sub-bands after the transformations, and using a pseudo-random sequence to secure the watermark, the watermark gains a high level of robustness against noise addition, blurring and compression attacks. \cite{BEGGARI2025108039}
+One hybrid method combines DCT and DWT. First, the image is decomposed into sub-bands using DWT. Then the sub-bands are transformed using DCT. The watermark is then integrated into specific DCT coefficients. This method ensures high image quality and robustness. From here, there are various ways to optimize the watermark for different purposes. By inserting the watermark into mid-frequency sub-bands after the transformations, and using a pseudo-random sequence to secure the watermark, the watermark gains a high level of robustness against noise addition, blurring and compression attacks \cite{BEGGARI2025108039}.
 
 \section{Approach}
 \subsection{Threat Model}
@@ -93,7 +93,7 @@ The encoder takes in an RGB image, a master key of at least 16 bytes, a 64-bit p
 
 \paragraph{Transform domain.} A single-level Haar DWT is applied to the canvas luma and the LL band is divided into $8\times8$ blocks, each covering $16\times16$ canvas pixels. An orthonormal 2-D DCT is applied to each block, giving coefficients $C_b[u,v]$.
 
-\paragraph{Cells and redundancy.} Blocks are labelled with one of $64$ cells, $c(b) = 8\,(i \bmod 8) + (j \bmod 8)$ for the block at grid position $(i,j)$. Each cell carries one payload bit, via a keyed permutation of bit indices. The cell pattern therefore repeats every $128$ canvas pixels in both directions: every bit is written once per $8\times8$ block tile, and an image with a $512$-pixel canvas contains about sixteen redundant copies of the whole payload.
+\paragraph{Cells and redundancy.} Blocks are labeled with one of $64$ cells, $c(b) = 8\,(i \bmod 8) + (j \bmod 8)$ for the block at grid position $(i,j)$. Each cell carries one payload bit, via a keyed permutation of bit indices. The cell pattern therefore repeats every $128$ canvas pixels in both directions: every bit is written once per $8\times8$ block tile, and an image with a $512$-pixel canvas contains about sixteen redundant copies of the whole payload, making it robust against cropping attacks.
 
 \paragraph{Spread-spectrum embedding.} In each block, the coefficients are grouped into $G=3$ groups of $N_{\mathrm{pos}}=6$ positions, drawn without overlap from the frequency pools $3 \le u+v \le 5$, $5 \le u+v \le 7$, and $6 \le u+v \le 8$ respectively. For cell $c$ and group $g$, the keyed pattern is $n_{c,g,k} \in \{\pm 1/\sqrt{6}\}$. With $p_{g,k}$ the positions of group $g$, the host's projection onto the pattern is
 \begin{equation}
@@ -134,21 +134,19 @@ The decoder algorithm, used to detect whether a watermark has been encoded in an
 \section{Discussion}
 \subsection{Testing Process}
 
-\paragraph{Setup.} We prepared a small dataset of 10 images of different resolutions, some with large regions of flat colors, some with varied regions. We used the default encoder parameters, with simple keys and payloads, such as "testingtesting123" for the key and "TESTING" for the payload.
+\paragraph{Setup.} We prepared a small dataset of 10 images of different resolutions, some with large regions of flat colors, some with varied regions. We used the default encoder parameters, with simple keys and payloads, such as ``testingtesting123'' for the key and ``TESTING'' for the payload.
 
 \paragraph{Compression.} We tested lossy JPEG compression of watermarked images exported at 90\%, 75\%, and 50\% quality. 
 \paragraph{Resizing.} Images were resized at 90\%, 75\%, and 50\% of their original resolutions, and saved in lossless PNG format so that compression was not a factor.
 \paragraph{Cropping.} Images had approximately 10\%, 25\%, and 50\% of their rightmost border cropped.
-\paragraph{Overwriting.} We tested images overwritten put back through our algorithm with another secret key once and twice. We used keys "overwritetest123" and "secondoverwritetest", and also tested with an unrelated key, "unrelatedkeytest1234" to sanity-check the decoder.
-\paragraph{AI-assisted removal.} Most modern user-facing LLMs from flagship companies like OpenAI and Anthropic have safety measures in place to prevent watermark removal by non-copyright holders, but there are tools online with the purpose of removing both visual and imperceptible watermarks from images. We used Unmarker.it, a free online tool 
+\paragraph{Overwriting.} We tested images overwritten put back through our algorithm with another secret key once and twice. We used keys ``overwritetest123'' and ``secondoverwritetest'', and also tested with an unrelated key, ``unrelatedkeytest1234'' to sanity-check the decoder.
+\paragraph{AI-assisted removal.} Most modern user-facing LLMs from flagship companies like OpenAI and Anthropic have safety measures in place to prevent watermark removal by non-copyright holders, but there are tools online with the purpose of removing both visual and imperceptible watermarks from images. We used Unmarker.it, a free online tool that uses Google's Gemini to detect and remove both visual and imperceptible watermarks.
 
 \subsection{Results}
 
 \paragraph{Watermark Removal Attempts} All of the attack types considered were for the most part unsuccessful against the watermark. The geometric transformation attacks of cropping and resizing, as well as lossy JPEG compression did not work to remove the watermark and it was recovered successfully in most of our tests, save for a special case with very low-resolution images, discussed in Limitations below.
 
 The watermark was resistant to JPEG compression because the compression algorithm behind it removes high-frequency values of the DCT coefficients of the image, whereas our system instead stores information in the low- and mid-frequency coefficients. Because of this, they are very likely to remain unchanged after compression. The repeated tiling of the watermark and synchronization template allowed robust resistance to image cropping, even at a significant portion of the original image.
-
-...
 
 \begin{table}[H]
 \centering
@@ -167,22 +165,30 @@ Crop & 90\% & 90 \\
 Overwriting & 1 addtl. key & 100 \\
 & 2 addtl. keys & 100 \\
 & unused key & 0\\
-AI removal &  & 20 \\
+AI removal &  & 30 \\
 \hline
 \end{tabular}
 \caption{Detection rate for our tests (each underwent 10 trials).}
 \end{table}
 
-\subsection{Comparison.} We compared our watermarking system to % let's do a "theoretical" comparison here with basic DWT or DCT, gathering actual ASRs may be a bit too time-intensive
-
 \subsection{Limitations}
-\paragraph{Imperceptibility} When the input image was an image that was full of varying colors and brightness's, the watermarked image was very difficult to tell that it had been altered. In a side by side comparison the watermark is visible but the watermarked image should not be released along with the watermarked one. Images with large areas of solid colors were clearly visibly altered, and increasing the pixel space of the watermark only helped marginally. \autoref{app:watermarks} Additionally, the maximum size of information the watermark can hold is 8 bits. This makes the watermark extremely robust but for some use cases this may not be desirable.
+\paragraph{Imperceptibility} When the input image was an image that was full of varying colors and brightnesses, the watermarked image was very difficult to tell that it had been altered. In a side-by-side comparison the watermark is visible, but the original, unencoded image should not be released along with the watermarked one according to our threat model. Images with large areas of solid colors were clearly visibly altered, and increasing the pixel space of the watermark only helped marginally. See \autoref{app:watermarks} for more information.
+
+Additionally, the maximum size of information the watermark can hold is 8 bits. This makes the watermark extremely robust but for some use cases this may not be desirable (e.g., when trying to encode more information as a payload).
 
 \paragraph{Low-resolution images} We noted that for images smaller than the canonical canvas size, the detector had problems recognizing the synchronization template. This is because the median $|z_c|$ values for images this small already starts out weak upon their original encoding, so with further degradation through geometric transformation or compression, the weak signal becomes too low to surpass the threshold value. This did not seem to apply to the overwriting attack, though theoretically with enough keys added, watermarks would start becoming unrecoverable, and the number of keys would be fewer for a lower-resolution image.
 
+\paragraph{AI-assisted removal} A denoiser or a regenerator that projects the image back toward the ``natural image'' manifold treats our mid-frequency pseudo-random perturbation as noise, keeping the semantic content and rebuilding the fine detail. Our watermark goes along with the detail. This appears to be a fundamental tension between imperceptibility and AI systems, rather than an implementation weakness. Current literature argues that any imperceptible, noise-like watermark is removable this way \cite{zhao2024invisibleimagewatermarksprovably}.
+
 \section{Conclusion}
 
-\paragraph{Goal} The goal of this watermark was to make an invisible watermark that is resistant to various intentional and accidental attacks. We succeeded in making a watermark that is invisible in most cases and very strongly resistant to attacks such as compression, cropping and resizing. The watermark was also very resistant to an overwrite attack due to the key changing where information is stored in the image. Our watermark is significantly better than trivial and classical watermarks such as encoding one bit per color channel per pixel or a classic picture overlaid the original. Our watermark is more invisible than a classic watermark and is much harder to intentionally and accidentally remove than encoding one bit per color. Two potential trade offs are that the classic watermark is verifiable by anybody while our watermark requires a key, and the one bit per color watermark can encode 3 bits per pixel, much much higher than our watermark.
+\paragraph{Goal} The goal of our system was to create an invisible watermark that is resistant to various intentional and accidental attacks.
+
+We succeeded in making a watermark that is imperceptible in most cases and robust to attacks such as compression, cropping, and resizing. The watermark was also very resistant to overwriting attacks due to the key changing where information is stored in the image.
+
+Our watermark performs significantly better than trivial and classical watermarks such as encoding one bit per color channel per pixel or a classic picture overlaid onto the original. It is also more invisible than a classic watermark, and is much harder to intentionally or accidentally remove than encoding one bit per color, which breaks traditional watermarking schemes.
+
+Two potential trade-offs are that the classic watermark is verifiable by anybody while our watermark requires a key, and the one bit per color watermark can encode 3 bits per pixel, much higher than our watermark.
 
 \clearpage
 \bibliographystyle{plain}
